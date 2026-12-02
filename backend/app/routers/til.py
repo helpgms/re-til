@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException
 from app.services.til_repository import (
     get_all_tils,
     get_til_by_id,
+    delete_til
 )
 
 
@@ -30,3 +31,18 @@ def read_til(til_id: int):
         )
 
     return til
+
+@router.delete("/{til_id}", summary="TIL 삭제")
+def remove_til(til_id: int):
+    deleted = delete_til(til_id)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="해당 TIL을 찾을 수 없습니다."
+        )
+
+    return {
+        "message": "TIL 삭제 성공",
+        "til_id": til_id
+    }

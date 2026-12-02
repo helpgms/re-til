@@ -60,6 +60,20 @@ def get_til_by_id(til_id):
 
     return result
 
+def delete_til(til_id):
+    sql = """
+        DELETE FROM tils
+        WHERE id = %s
+        RETURNING id;
+    """
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql, (til_id,))
+            result = cur.fetchone()
+
+    return result is not None
+
 if __name__ == "__main__":
     test_files = [
         {
