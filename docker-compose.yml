@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: retil-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: retil
+      POSTGRES_USER: retil_user
+      POSTGRES_PASSWORD: 1234
+
+    ports:
+      - "5434:5432"
+
+    volumes:
+      - retil_pgdata:/var/lib/postgresql/data
+
+volumes:
+  retil_pgdata:
