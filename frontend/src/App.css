@@ -83,3 +83,50 @@ button:disabled {
   padding: 12px;
   border-radius: 8px;
 }
+
+.history-page {
+  margin-top: 30px;
+}
+
+.history-card {
+  background-color: white;
+  padding: 24px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  text-align: left;
+  border: 1px solid #e2e8f0;
+}
+
+.history-card h3 {
+  margin-top: 0;
+  color: #2563eb;
+}
+
+.history-card p {
+  font-size: 14px;
+  color: #64748b;
+  margin: 8px 0;
+}
+
+.til-result button + button {
+  margin-top: 12px;
+}
+
+.history-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.history-actions button {
+  flex: 1;
+  margin: 0;
+}
+
+.history-actions .delete-button {
+  background-color: #dc2626;
+}
+
+.history-actions .delete-button:hover {
+  background-color: #b91c1c;
+}

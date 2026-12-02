@@ -10,6 +10,14 @@ function App() {
 
   const [activeTab, setActiveTab] = useState("create");
 
+  // 학습 기록 상태 관리
+  const [tilList, setTilList] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  // 상세 조회 상태 관리
+  const [selectedTil, setSelectedTil] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
   const fileInputRef = useRef(null);
 
   const handleFileChange = (event) => {
@@ -76,6 +84,93 @@ function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleHistoryDownload = () => {
+    if (!selectedTil) return;
+
+    const blob = new Blob([selectedTil.content], {
+      type: "text/markdown;charset=utf-8",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `TIL_${selectedTil.study_date}_${selectedTil.id}.md`;
+    link.click();
+
+    URL.revokeObjectURL(url);
+  };
+
+  const fetchTils = async () => {
+    setHistoryLoading(true);
+
+    try {
+      const response = await fetch("http://127.0.0.1:8000/api/tils");
+
+      if (!response.ok) {
+        throw new Error("학습 기록 조회 실패");
+      }
+
+      const data = await response.json();
+
+      setTilList(data);
+    } catch (error) {
+      console.error(error);
+      alert("학습 기록을 불러오지 못했습니다.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const fetchTilDetail = async (id) => {
+    setDetailLoading(true);
+    setSelectedTil(null);
+
+    try {
+      const response = await fetch(`http://127.0.0.1:8000/api/tils/${id}`);
+
+      if (!response.ok) {
+        throw new Error("TIL 상세 조회 실패");
+      }
+
+      const data = await response.json();
+
+      setSelectedTil(data);
+    } catch (error) {
+      console.error(error);
+      alert("TIL을 불러오지 못했습니다.");
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    const confirmed = window.confirm("정말 이 학습 기록을 삭제하시겠습니까?");
+
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(`http://127.0.0.1:8000/api/tils/${id}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        throw new Error("TIL 삭제 실패");
+      }
+
+      if (selectedTil?.id === id) {
+        setSelectedTil(null);
+      }
+
+      await fetchTils();
+
+      alert("학습 기록이 삭제되었습니다.");
+    } catch (error) {
+      console.error(error);
+      alert("학습 기록 삭제 중 오류가 발생했습니다.");
+    }
+  };
+
   return (
     <div>
       <h1>Re:TIL</h1>
@@ -85,7 +180,14 @@ function App() {
       <nav className="nav-menu">
         <button onClick={() => setActiveTab("create")}>TIL 생성</button>
 
-        <button onClick={() => setActiveTab("history")}>학습 기록</button>
+        <button
+          onClick={() => {
+            setActiveTab("history");
+            fetchTils();
+          }}
+        >
+          학습 기록
+        </button>
 
         <button onClick={() => setActiveTab("quiz")}>복습 퀴즈</button>
       </nav>
@@ -131,7 +233,56 @@ function App() {
       {activeTab === "history" && (
         <div className="history-page">
           <h2>나의 학습 기록</h2>
-          <p>저장된 TIL을 확인할 수 있습니다.</p>
+
+          {historyLoading ? (
+            <p>학습 기록을 불러오는 중...</p>
+          ) : tilList.length === 0 ? (
+            <p>저장된 학습 기록이 없습니다.</p>
+          ) : (
+            tilList.map((item) => (
+              <div className="history-card" key={item.id}>
+                <h3>{item.title}</h3>
+                <p>학습 날짜: {item.study_date}</p>
+                <p>기록 번호: {item.id}</p>
+
+                <div className="history-actions">
+                  <button
+                    onClick={() => fetchTilDetail(item.id)}
+                    disabled={detailLoading}
+                  >
+                    상세 보기
+                  </button>
+
+                  <button
+                    className="delete-button"
+                    onClick={() => handleDelete(item.id)}
+                    disabled={detailLoading}
+                  >
+                    삭제
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+          {detailLoading && <p>상세 기록을 불러오는 중...</p>}
+
+          {selectedTil && (
+            <div className="til-result">
+              <h2>{selectedTil.title}</h2>
+
+              <p>학습 날짜: {selectedTil.study_date}</p>
+
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {selectedTil.content}
+              </ReactMarkdown>
+
+              <button onClick={handleHistoryDownload}>Markdown 다운로드</button>
+
+              <button onClick={() => setSelectedTil(null)}>
+                상세 보기 닫기
+              </button>
+            </div>
+          )}
         </div>
       )}
 
