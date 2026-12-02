@@ -8,6 +8,8 @@ function App() {
   const [til, setTil] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [activeTab, setActiveTab] = useState("create");
+
   const fileInputRef = useRef(null);
 
   const handleFileChange = (event) => {
@@ -44,7 +46,10 @@ function App() {
 
       // 파일 초기화 (추가)
       setFiles([]);
-      fileInputRef.current.value = "";
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
 
       console.log(data);
       alert("TIL 생성 완료!");
@@ -76,35 +81,65 @@ function App() {
       <h1>Re:TIL</h1>
       <p>오늘의 배움을 기록하고, 내일의 지식으로 연결하다.</p>
 
-      <h2>실습 파일 업로드</h2>
+      {/* 상단 메뉴 */}
+      <nav className="nav-menu">
+        <button onClick={() => setActiveTab("create")}>TIL 생성</button>
 
-      <input
-        type="file"
-        multiple
-        onChange={handleFileChange}
-        ref={fileInputRef}
-      />
+        <button onClick={() => setActiveTab("history")}>학습 기록</button>
 
-      <h3>선택된 파일: {files.length}개</h3>
+        <button onClick={() => setActiveTab("quiz")}>복습 퀴즈</button>
+      </nav>
 
-      <ul>
-        {files.map((file, index) => (
-          <li key={index}>{file.name}</li>
-        ))}
-      </ul>
+      {/* TIL 생성 화면 */}
+      {activeTab === "create" && (
+        <>
+          <h2>실습 파일 업로드</h2>
 
-      <button onClick={handleUpload} disabled={loading}>
-        {loading ? "TIL 생성 중..." : "TIL 생성하기"}
-      </button>
+          <input
+            type="file"
+            multiple
+            onChange={handleFileChange}
+            ref={fileInputRef}
+          />
 
-      {/* TIL 생성 결과 출력 */}
-      {til && (
-        <div className="til-result">
-          <h2>오늘의 TIL</h2>
+          <h3>선택된 파일: {files.length}개</h3>
 
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{til}</ReactMarkdown>
+          <ul>
+            {files.map((file, index) => (
+              <li key={index}>{file.name}</li>
+            ))}
+          </ul>
 
-          <button onClick={handleDownload}>Markdown 다운로드</button>
+          <button onClick={handleUpload} disabled={loading}>
+            {loading ? "TIL 생성 중..." : "TIL 생성하기"}
+          </button>
+
+          {/* TIL 생성 결과 출력 */}
+          {til && (
+            <div className="til-result">
+              <h2>오늘의 TIL</h2>
+
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{til}</ReactMarkdown>
+
+              <button onClick={handleDownload}>Markdown 다운로드</button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* 학습 기록 화면 */}
+      {activeTab === "history" && (
+        <div className="history-page">
+          <h2>나의 학습 기록</h2>
+          <p>저장된 TIL을 확인할 수 있습니다.</p>
+        </div>
+      )}
+
+      {/* 복습 퀴즈 화면 */}
+      {activeTab === "quiz" && (
+        <div className="quiz-page">
+          <h2>AI 복습 퀴즈</h2>
+          <p>현재 개발 중인 기능입니다.</p>
         </div>
       )}
     </div>
