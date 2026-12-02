@@ -1,10 +1,19 @@
 from fastapi import FastAPI
 from app.routers import upload
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(
     title="Re:TIL API",
     description="AI 기반 TIL 자동화 및 복습 서비스",
     version="0.1.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(upload.router)
@@ -18,3 +27,4 @@ def root():
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
