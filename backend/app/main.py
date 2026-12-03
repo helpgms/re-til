@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from app.routers import upload
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers.til import router as til_router
+from app.routers.quiz import router as quiz_router
 
 
 app = FastAPI(
@@ -20,6 +21,8 @@ app.add_middleware(
 
 app.include_router(upload.router)
 app.include_router(til_router)
+app.include_router(quiz_router)
+
 
 
 @app.get("/")
