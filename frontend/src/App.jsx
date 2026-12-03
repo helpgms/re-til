@@ -7,6 +7,15 @@ function App() {
   const [files, setFiles] = useState([]);
   const [til, setTil] = useState("");
   const [loading, setLoading] = useState(false);
+  const [quizLoading, setQuizLoading] = useState(false);
+  const [generatedQuiz, setGeneratedQuiz] = useState(null);
+  const [quizList, setQuizList] = useState([]);
+  const [quizListLoading, setQuizListLoading] = useState(false);
+  const [selectedQuiz, setSelectedQuiz] = useState(null);
+  const [quizDetailLoading, setQuizDetailLoading] = useState(false);
+  const [quizAttempt, setQuizAttempt] = useState(null);
+  const [answers, setAnswers] = useState({});
+  const [attemptLoading, setAttemptLoading] = useState(false);
 
   const [activeTab, setActiveTab] = useState("create");
 
@@ -171,6 +180,196 @@ function App() {
     }
   };
 
+  const handleGenerateQuiz = async () => {
+
+    setQuizLoading(true);
+    setGeneratedQuiz(null);
+
+    try {
+      const response = await fetch(
+        "http://127.0.0.1:8000/api/quizzes/generate",
+        {
+          method: "POST"
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "퀴즈 생성 실패"
+        );
+      }
+
+      setGeneratedQuiz(data);
+
+      await fetchQuizzes();
+
+      console.log(data);
+
+      alert("복습 퀴즈 생성 완료!");
+
+    } catch (error) {
+
+      console.error(error);
+      alert(error.message);
+
+    } finally {
+
+      setQuizLoading(false);
+
+    }
+  };
+
+  const fetchQuizzes = async () => {
+
+    setQuizListLoading(true);
+
+    try {
+
+      const response = await fetch(
+        "http://127.0.0.1:8000/api/quizzes"
+      );
+
+      if (!response.ok) {
+        throw new Error("퀴즈 목록 조회 실패");
+      }
+
+      const data = await response.json();
+
+      setQuizList(data);
+
+    } catch (error) {
+
+      console.error(error);
+      alert(error.message);
+
+    } finally {
+
+      setQuizListLoading(false);
+
+    }
+  };
+
+  const fetchQuizDetail = async (id) => {
+
+    setQuizDetailLoading(true);
+    setSelectedQuiz(null);
+
+    try {
+
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/quizzes/${id}`
+      );
+
+      if (!response.ok) {
+        throw new Error("퀴즈 상세 조회 실패");
+      }
+
+      const data = await response.json();
+
+      setSelectedQuiz(data);
+
+    } catch (error) {
+
+      console.error(error);
+      alert(error.message);
+
+    } finally {
+
+      setQuizDetailLoading(false);
+
+    }
+  };
+
+  const handleDeleteQuiz = async (id) => {
+
+    const confirmed = window.confirm(
+      "퀴즈와 관련 응시 기록을 삭제하시겠습니까?"
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/quizzes/${id}`,
+        {
+          method: "DELETE"
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("퀴즈 삭제 실패");
+      }
+
+      if (selectedQuiz?.id === id) {
+        setSelectedQuiz(null);
+      }
+
+      if (generatedQuiz?.quiz_id === id) {
+        setGeneratedQuiz(null);
+      }
+
+      await fetchQuizzes();
+
+      alert("퀴즈 삭제 완료!");
+
+    } catch (error) {
+
+      console.error(error);
+      alert(error.message);
+
+    }
+  };
+
+  const handleStartQuiz = async (id) => {
+
+    setAttemptLoading(true);
+
+    try {
+
+      const response = await fetch(
+        `http://127.0.0.1:8000/api/quizzes/${id}/attempts`,
+        {
+          method: "POST"
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("퀴즈 응시 시작 실패");
+      }
+
+      const data = await response.json();
+
+      setQuizAttempt(data.attempt);
+      setAnswers({});
+
+      console.log(data);
+
+    } catch (error) {
+
+      console.error(error);
+      alert(error.message);
+
+    } finally {
+
+      setAttemptLoading(false);
+
+    }
+  };
+
+  const handleAnswerChange = (questionId, answer) => {
+
+    setAnswers((prev) => ({
+      ...prev,
+      [questionId]: answer
+    }));
+
+  };
+
   return (
     <div>
       <h1>Re:TIL</h1>
@@ -189,7 +388,14 @@ function App() {
           학습 기록
         </button>
 
-        <button onClick={() => setActiveTab("quiz")}>복습 퀴즈</button>
+        <button
+          onClick={() => {
+            setActiveTab("quiz");
+            fetchQuizzes();
+          }}
+        >
+          복습 퀴즈
+        </button>
       </nav>
 
       {/* TIL 생성 화면 */}
@@ -286,11 +492,262 @@ function App() {
         </div>
       )}
 
-      {/* 복습 퀴즈 화면 */}
       {activeTab === "quiz" && (
         <div className="quiz-page">
+
           <h2>AI 복습 퀴즈</h2>
-          <p>현재 개발 중인 기능입니다.</p>
+
+          <p>
+            지난 학습 내용을 기반으로 복습 퀴즈를 생성합니다.
+          </p>
+
+          <div className="quiz-ratio">
+
+            <div>
+              <strong>객관식</strong>
+              <p>5문제</p>
+            </div>
+
+            <div>
+              <strong>서술형</strong>
+              <p>3문제</p>
+            </div>
+
+            <div>
+              <strong>코드형</strong>
+              <p>2문제</p>
+            </div>
+
+          </div>
+
+          <button
+            onClick={handleGenerateQuiz}
+            disabled={quizLoading}
+          >
+            {quizLoading
+              ? "AI가 퀴즈를 생성하고 있습니다..."
+              : "AI 복습 퀴즈 생성"}
+          </button>
+
+          {generatedQuiz && (
+            <div className="quiz-result">
+
+              <h3>퀴즈 생성 완료!</h3>
+
+              <p>제목: {generatedQuiz.title}</p>
+
+              <p>복습 날짜: {generatedQuiz.quiz_date}</p>
+
+              <p>문제 수: {generatedQuiz.total_questions}개</p>
+
+              <p>퀴즈 ID: {generatedQuiz.quiz_id}</p>
+
+            </div>
+          )}
+
+          <div className="quiz-history">
+
+            <h2>나의 복습 퀴즈</h2>
+
+            {quizListLoading ? (
+
+              <p>퀴즈 목록을 불러오는 중입니다...</p>
+
+            ) : quizList.length === 0 ? (
+
+              <p>저장된 퀴즈가 없습니다.</p>
+
+            ) : (
+
+              quizList.map((item) => (
+
+                <div className="quiz-card" key={item.id}>
+
+                  <h3>{item.title}</h3>
+
+                  <p>복습 날짜: {item.quiz_date}</p>
+
+                  <p>문제 수: {item.total_questions}개</p>
+
+                  <p>퀴즈 ID: {item.id}</p>
+
+                  <div className="quiz-actions">
+
+                    <button
+                      onClick={() => fetchQuizDetail(item.id)}
+                      disabled={quizDetailLoading}
+                    >
+                      문제 보기
+                    </button>
+
+                    <button
+                      className="delete-button"
+                      onClick={() => handleDeleteQuiz(item.id)}
+                      disabled={quizDetailLoading}
+                    >
+                      삭제
+                    </button>
+
+                  </div>
+
+                </div>
+
+              ))
+
+            )}
+
+          </div>
+
+          {quizDetailLoading && (
+            <p>퀴즈 문제를 불러오는 중입니다...</p>
+          )}
+
+          {selectedQuiz && (
+
+            <div className="quiz-detail">
+
+              <h2>{selectedQuiz.title}</h2>
+
+              <p>총 {selectedQuiz.total_questions}문제</p>
+
+              {!quizAttempt && (
+                <button
+                  onClick={() => handleStartQuiz(selectedQuiz.id)}
+                  disabled={attemptLoading}
+                >
+                  {attemptLoading
+                    ? "응시 준비 중..."
+                    : "퀴즈 응시 시작"}
+                </button>
+              )}
+
+              {selectedQuiz.questions.map((question) => (
+
+                <div className="question-card" key={question.id}>
+
+                  <div className="question-header">
+
+                    <span>
+                      {question.question_type === "multiple_choice"
+                        ? "객관식"
+                        : question.question_type === "descriptive"
+                          ? "서술형"
+                          : "코드형"}
+                    </span>
+
+                    <span>{question.points}점</span>
+
+                  </div>
+
+                  <h3>문제 {question.question_number}</h3>
+
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {question.question}
+                  </ReactMarkdown>
+
+                  {question.code_snippet && (
+                    <pre>
+                      <code>{question.code_snippet}</code>
+                    </pre>
+                  )}
+
+                  {question.question_type === "multiple_choice" && (
+
+                    <div className="question-options">
+
+                      {question.options.map((option, index) => (
+
+                        <label className="question-option" key={index}>
+
+                          <input
+                            type="radio"
+                            name={`question-${question.id}`}
+                            value={option}
+                            checked={answers[question.id] === option}
+                            disabled={!quizAttempt}
+                            onChange={() =>
+                              handleAnswerChange(question.id, option)
+                            }
+                          />
+
+                          {index + 1}. {option}
+
+                        </label>
+
+                      ))}
+                      {question.question_type === "descriptive" && (
+
+                        <textarea
+                          className="descriptive-answer"
+                          placeholder="답안을 입력하세요."
+                          value={answers[question.id] || ""}
+                          disabled={!quizAttempt}
+                          onChange={(event) =>
+                            handleAnswerChange(
+                              question.id,
+                              event.target.value
+                            )
+                          }
+                        />
+
+                      )}
+
+                      {question.question_type === "coding" && (
+
+                        <textarea
+                          className="coding-answer"
+                          placeholder="// 코드를 작성하세요."
+                          value={answers[question.id] || ""}
+                          disabled={!quizAttempt}
+                          onChange={(event) =>
+                            handleAnswerChange(
+                              question.id,
+                              event.target.value
+                            )
+                          }
+                          spellCheck={false}
+                        />
+
+                      )}
+
+                      {quizAttempt && (
+
+                        <div className="quiz-progress">
+
+                          <p>
+                            응답 완료:
+                            {" "}
+                            {Object.values(answers).filter(
+                              (answer) => answer.trim() !== ""
+                            ).length}
+                            {" / "}
+                            {selectedQuiz.total_questions}문제
+                          </p>
+
+                          <progress
+                            value={Object.values(answers).filter(
+                              (answer) => answer.trim() !== ""
+                            ).length}
+                            max={selectedQuiz.total_questions}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                  )}
+
+                </div>
+
+              ))}
+
+              <button onClick={() => setSelectedQuiz(null)}>
+                문제 닫기
+              </button>
+
+            </div>
+
+          )}
+
         </div>
       )}
     </div>
